@@ -1,0 +1,18 @@
+<% layout("/layouts/mainLayout") %>
+<div class="row">
+    <div class="col-lg-8 col-md-10 mx-auto">
+        <div class="card">
+            <img src="/<%= complaint.image.url %>" class="card-img-top" alt="Complaint Image" style="max-height: 550px; object-fit: contain;">
+            <div class="card-body">
+                <h4 class="card-title"><%= complaint.title %></h4>
+                <p class="card-text"><%= complaint.description %></p>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item"><b>Address:</b> <%= complaint.location.address %></li>
+                    <li class="list-group-item"><b>Category:</b> <%= complaint.category %></li>
+                    <li class="list-group-item"><b>Status:</b> <%= complaint.status %></li>
+                    <li class="list-group-item">This issue has been reported by <b><%= complaint.reportedByUsers.length %></b> citizen(s).</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

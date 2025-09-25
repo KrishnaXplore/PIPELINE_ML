@@ -1,0 +1,129 @@
+// /views/complaints/new.ejs
+
+<% layout("/layouts/mainLayout") %>
+
+<div class="row">
+    <div class="col-lg-8 offset-lg-2">
+    <h4>Register a Complaint</h4>
+    <form action="/complaints" method="post" enctype="multipart/form-data">
+        <!-- Title -->
+        <div class="mb-3">
+            <label for="title" class="form-label">Title</label>
+            <input name="complaint[title]" placeholder="e.g., Streetlight not working" type="text" class="form-control" required/>
+        </div>
+
+        <!-- Description -->
+        <div class="mb-3">
+            <label for="description" class="form-label">Description</label>
+            <textarea name="complaint[description]" placeholder="Provide a detailed description of the issue" class="form-control" required></textarea>
+        </div>
+
+        <!-- Image -->
+        <div class="mb-3">
+            <label for="image" class="form-label">Upload Image</label>
+            <input name="complaint[image]" type="file" class="form-control" required/>
+        </div>
+
+        <!-- Category -->
+        <div class="mb-3">
+            <label for="category" class="form-label">Category</label>
+            <select name="complaint[category]" class="form-control" required>
+                <option value="" disabled selected>Select a Category</option>
+                <option value="Streetlight">Streetlight</option>
+                <option value="Garbage">Garbage</option>
+                <option value="Water Supply">Water Supply</option>
+                <option value="Other">Other</option>
+            </select>
+        </div>
+
+        <!-- Location -->
+        <div class="mb-3">
+            <label for="location" class="form-label">Location</label>
+            <input id="locationInput" name="complaint[location][address]" placeholder="Detecting your location..." type="text" class="form-control" required/>
+        </div>
+        <div id="map" style="height: 300px; border-radius: 10px; margin-bottom: 20px;"></div>
+
+        <!-- Hidden fields for the form -->
+        <input type="hidden" name="complaint[location][coordinates][0]" id="longitude">
+        <input type="hidden" name="complaint[location][coordinates][1]" id="latitude">
+        <input type="hidden" name="complaint[location][type]" value="Point">
+        
+        <button class="btn btn-dark mt-3">Submit Complaint</button>
+    </form>
+    </div>
+</div>
+
+<script>
+    mapboxgl.accessToken = "<%= process.env.MAP_TOKEN %>";
+
+    const map = new mapboxgl.Map({
+        container: "map",
+        style: "mapbox://styles/mapbox/streets-v11",
+        center: [77.5946, 12.9716], // Default center (Bengaluru)
+        zoom: 11
+    });
+
+    const marker = new mapboxgl.Marker({ draggable: true });
+    const locationInput = document.getElementById("locationInput");
+    const longitudeInput = document.getElementById("longitude");
+    const latitudeInput = document.getElementById("latitude");
+
+    // This reusable function updates the form fields and map with a full address
+    async function updateLocationWithAddress(lng, lat) {
+        longitudeInput.value = lng;
+        latitudeInput.value = lat;
+        marker.setLngLat([lng, lat]).addTo(map);
+        map.flyTo({ center: [lng, lat], zoom: 15 });
+
+        // Fetch the human-readable address from Mapbox
+        const response = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?access_token=${mapboxgl.accessToken}`);
+        const data = await response.json();
+        if (data.features.length > 0) {
+            locationInput.value = data.features[0].place_name;
+        }
+    }
+
+    // --- AUTOMATIC LOCATION DETECTION ON PAGE LOAD ---
+    document.addEventListener('DOMContentLoaded', () => {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition((position) => {
+                const { longitude, latitude } = position.coords;
+
+                // 1. Update the hidden coordinate fields
+                longitudeInput.value = longitude;
+                latitudeInput.value = latitude;
+
+                // 2. Update the VISIBLE input to show the coordinates in the desired format
+                locationInput.value = `coordinates: [${longitude.toFixed(4)}, ${latitude.toFixed(4)}]`;
+
+                // 3. Move the map marker to the detected location
+                marker.setLngLat([longitude, latitude]).addTo(map);
+                map.flyTo({ center: [longitude, latitude], zoom: 15 });
+                
+            }, (error) => {
+                console.error("Error getting location:", error);
+                locationInput.placeholder = "Could not detect location. Please search manually.";
+            });
+        }
+    });
+
+    // --- MANUAL SEARCH (overrides automatic detection and shows full address) ---
+    locationInput.addEventListener("change", async (e) => {
+        const query = e.target.value;
+        if (!query || query.startsWith("coordinates:")) return; // Ignore if it's our coordinate string
+
+        const response = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${mapboxgl.accessToken}`);
+        const data = await response.json();
+        if (data.features.length > 0) {
+            const [lng, lat] = data.features[0].center;
+            // Use the function that shows the full address
+            updateLocationWithAddress(lng, lat);
+        }
+    });
+    
+    // Update address if user drags the marker
+    marker.on('dragend', () => {
+        const lngLat = marker.getLngLat();
+        updateLocationWithAddress(lngLat.lng, lngLat.lat);
+    });
+</script>

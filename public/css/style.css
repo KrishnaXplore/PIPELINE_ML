@@ -1,0 +1,25 @@
+body {
+    background-color: #f8f9fa;
+}
+
+.card-link {
+    text-decoration: none;
+    color: inherit;
+}
+
+.card:hover {
+    box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+    transform: translateY(-3px);
+    transition: all 0.2s ease-in-out;
+}
+
+.card-img-top {
+    height: 200px;
+    object-fit: cover;
+}
+
+.show-img {
+    max-height: 550px;
+    object-fit: contain;
+    background-color: #eee;
+}
